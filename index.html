@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#f0a500">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>Rittenregistratie</title>
+  <link rel="manifest" href="manifest.json">
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800&family=Quicksand:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#f4f8fb;--surface:#ffffff;--border:#e2ebf0;
+      --accent:#2b9fb3;--accent-dim:#e3f4f6;--accent-dark:#1d7a8a;
+      --green:#3aa676;--green-dim:#e6f5ee;
+      --rose:#e08a8a;--rose-dim:#fbeded;
+      --amber:#e0a64a;--amber-dim:#fbf2e2;
+      --text:#2a3b45;--muted:#8499a3;
+      --sans:'Nunito',-apple-system,sans-serif;--display:'Quicksand',sans-serif;
+      --shadow:0 2px 12px rgba(43,159,179,0.07);
+      --shadow-card:0 1px 6px rgba(42,59,69,0.05);
+    }
+    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+    body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100dvh;overscroll-behavior:none}
+
+    header{background:var(--surface);border-bottom:1px solid var(--border);padding:16px 20px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:var(--shadow-card)}
+    header h1{font-family:var(--display);font-size:19px;font-weight:700;color:var(--accent)}
+    header span{font-size:12px;color:var(--muted);font-weight:600}
+
+    .tabs{display:flex;background:var(--surface);border-bottom:1px solid var(--border);padding:0 6px}
+    .tab{flex:1;padding:14px 6px;text-align:center;font-size:13px;font-family:var(--sans);font-weight:700;color:var(--muted);cursor:pointer;border:none;border-bottom:2.5px solid transparent;background:none;transition:all 0.15s}
+    .tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+
+    .view{display:none;padding:20px;padding-bottom:48px}
+    .view.active{display:block}
+
+    .form-group{margin-bottom:18px}
+    label{display:block;font-size:12px;color:var(--muted);margin-bottom:7px;font-weight:700;letter-spacing:0.02em}
+    input,select{width:100%;background:var(--surface);border:1.5px solid var(--border);border-radius:12px;padding:13px 15px;color:var(--text);font-family:var(--sans);font-size:15px;font-weight:600;outline:none;transition:border-color 0.15s;-webkit-appearance:none}
+    input:focus,select:focus{border-color:var(--accent)}
+    input::placeholder{color:var(--muted);font-weight:500}
+    input[type=number]{font-size:19px;font-weight:700}
+
+    .addr-field{position:relative}
+    .suggesties{position:absolute;top:calc(100% + 4px);left:0;right:0;background:var(--surface);border:1.5px solid var(--border);border-radius:12px;box-shadow:var(--shadow);z-index:50;overflow:hidden;display:none}
+    .suggesties.open{display:block}
+    .sug-item{padding:12px 15px;font-size:14px;font-weight:600;color:var(--text);cursor:pointer;border-bottom:1px solid var(--border)}
+    .sug-item:last-child{border-bottom:none}
+    .sug-item:active{background:var(--accent-dim)}
+    .sug-item small{display:block;color:var(--muted);font-weight:500;font-size:12px;margin-top:2px}
+    .sug-loading{padding:12px 15px;font-size:13px;color:var(--muted);font-weight:600}
+    .gps-btn{position:absolute;right:7px;top:50%;transform:translateY(-50%);background:var(--accent);border:none;border-radius:9px;padding:8px 12px;color:#fff;font-size:12px;font-weight:700;cursor:pointer;font-family:var(--sans)}
+    .gps-btn:active{opacity:0.7}
+    .gps-btn.loading{opacity:0.5}
+
+    .row-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+    .type-toggle{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .type-btn{padding:14px;border-radius:12px;border:1.5px solid var(--border);background:var(--surface);color:var(--muted);font-family:var(--sans);font-size:14px;font-weight:700;cursor:pointer;text-align:center;transition:all 0.15s}
+    .type-btn.active-z{background:var(--green-dim);border-color:var(--green);color:var(--green)}
+    .type-btn.active-p{background:var(--rose-dim);border-color:var(--rose);color:var(--rose)}
+
+    .km-calc{background:var(--accent-dim);border:1.5px solid var(--accent);border-radius:14px;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+    .km-calc span{font-size:13px;color:var(--accent-dark);font-weight:600}
+    .km-calc strong{font-size:26px;color:var(--accent-dark);font-family:var(--display);font-weight:700}
+
+    .chauffeur-bar{display:flex;gap:10px;align-items:center}
+    .chauffeur-bar select{flex:1;padding:13px 15px;font-size:15px}
+    .add-chauffeur-btn{padding:11px 16px;background:var(--accent-dim);border:1.5px solid var(--accent);border-radius:12px;color:var(--accent-dark);font-size:22px;cursor:pointer;line-height:1;font-weight:700}
+
+    .btn-primary{width:100%;padding:16px;background:var(--accent);color:#fff;border:none;border-radius:13px;font-family:var(--display);font-size:16px;font-weight:700;cursor:pointer;transition:opacity 0.15s;margin-top:8px;box-shadow:var(--shadow)}
+    .btn-primary:active{opacity:0.85}
+    .btn-primary:disabled{opacity:0.4}
+    .btn-secondary{width:100%;padding:13px;background:transparent;color:var(--muted);border:1.5px solid var(--border);border-radius:12px;font-family:var(--sans);font-size:13px;font-weight:700;cursor:pointer;margin-top:10px}
+
+    .date-display{background:var(--accent-dim);border:1.5px solid var(--accent);border-radius:14px;padding:13px 16px;font-size:13px;color:var(--accent-dark);margin-bottom:18px;display:flex;justify-content:space-between;align-items:center;font-weight:600}
+    .date-display strong{color:var(--accent-dark);font-weight:700}
+
+    .filter-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px}
+    .filter-row select{font-size:14px;padding:11px 12px}
+    .section-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+    .section-header h2{font-family:var(--display);font-size:18px;font-weight:700}
+    .section-header small{font-size:12px;color:var(--muted);font-weight:600}
+
+    .rit-card{background:var(--surface);border:1.5px solid var(--border);border-radius:16px;padding:16px 18px;margin-bottom:12px;position:relative;animation:fadeIn 0.2s ease;box-shadow:var(--shadow-card)}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+    .rit-card.zakelijk{border-left:4px solid var(--green)}
+    .rit-card.prive{border-left:4px solid var(--rose)}
+    .rit-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px}
+    .rit-route{font-size:14px;flex:1;margin-right:8px;line-height:1.6;color:var(--text);font-weight:600}
+    .rit-route .arrow{color:var(--muted);font-size:12px}
+    .rit-km{font-family:var(--display);font-size:24px;font-weight:700;color:var(--accent);white-space:nowrap}
+    .rit-meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    .rit-meta span{font-size:12px;color:var(--muted);font-weight:600}
+    .badge{font-size:11px;padding:3px 10px;border-radius:20px;font-weight:700}
+    .badge.zakelijk{background:var(--green-dim);color:var(--green)}
+    .badge.prive{background:var(--rose-dim);color:var(--rose)}
+    .delete-btn{position:absolute;top:14px;right:14px;background:none;border:none;color:var(--muted);font-size:17px;cursor:pointer;padding:4px;line-height:1}
+
+    .stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px}
+    .stat-card{background:var(--surface);border:1.5px solid var(--border);border-radius:16px;padding:16px;box-shadow:var(--shadow-card)}
+    .stat-card.full{grid-column:1/-1}
+    .stat-label{font-size:12px;color:var(--muted);font-weight:700;margin-bottom:8px}
+    .stat-value{font-family:var(--display);font-size:28px;font-weight:700}
+    .stat-value.green{color:var(--green)}.stat-value.red{color:var(--rose)}.stat-value.accent{color:var(--accent)}
+    .stat-sub{font-size:12px;color:var(--muted);margin-top:3px;font-weight:600}
+    .year-filter{margin-bottom:18px}
+
+    .odo-box{background:var(--surface);border:1.5px solid var(--border);border-radius:16px;padding:20px;margin-bottom:20px;box-shadow:var(--shadow-card)}
+    .odo-box h3{font-family:var(--display);font-size:16px;font-weight:700;margin-bottom:8px}
+    .odo-box p{font-size:13px;color:var(--muted);margin-bottom:16px;line-height:1.6;font-weight:500}
+    .odo-result{border-radius:12px;padding:14px 16px;margin-top:16px;font-size:13px;line-height:1.7;display:none;font-weight:600}
+    .odo-result.show{display:block}
+    .odo-result.match{background:var(--green-dim);border:1.5px solid var(--green);color:var(--green)}
+    .odo-result.diff{background:var(--amber-dim);border:1.5px solid var(--amber);color:var(--amber)}
+
+    .modal-overlay{display:none;position:fixed;inset:0;background:rgba(42,59,69,0.4);z-index:200;align-items:flex-end;backdrop-filter:blur(2px)}
+    .modal-overlay.open{display:flex}
+    .modal{background:var(--surface);border-radius:20px 20px 0 0;padding:24px 20px 36px;width:100%;animation:slideUp 0.2s ease}
+    @keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+    .modal h3{font-family:var(--display);font-size:17px;font-weight:700;margin-bottom:18px}
+    .modal input{margin-bottom:14px}
+
+    .alert{border-radius:12px;padding:13px 15px;font-size:13px;line-height:1.6;margin-bottom:16px;font-weight:500}
+    .alert.info{background:var(--accent-dim);border:1.5px solid var(--accent);color:var(--accent-dark)}
+
+    .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(90px);background:var(--green);color:#fff;padding:12px 22px;border-radius:24px;font-size:14px;font-weight:700;z-index:300;transition:transform 0.25s ease;white-space:nowrap;max-width:90vw;text-align:center;box-shadow:0 4px 16px rgba(58,166,118,0.3)}
+    .toast.show{transform:translateX(-50%) translateY(0)}
+    .toast.error{background:var(--rose);box-shadow:0 4px 16px rgba(224,138,138,0.3)}
+
+    .empty{text-align:center;padding:48px 20px;color:var(--muted)}
+    .empty .icon{font-size:44px;margin-bottom:14px}
+    .empty p{font-size:15px;font-weight:600}
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Rittenregistratie</h1>
+  <span id="header-date"></span>
+</header>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('invoer')">➕ Invoer</button>
+  <button class="tab" onclick="switchTab('ritten')">📋 Ritten</button>
+  <button class="tab" onclick="switchTab('overzicht')">📊 Overzicht</button>
+</div>
+
+<!-- INVOER -->
+<div class="view active" id="view-invoer">
+
+  <div class="date-display">
+    <span>Datum rit</span>
+    <strong id="datum-display"></strong>
+  </div>
+
+  <div class="form-group">
+    <label>Chauffeur</label>
+    <div class="chauffeur-bar">
+      <select id="sel-chauffeur"></select>
+      <button class="add-chauffeur-btn" onclick="openChauffeurModal()">+</button>
+    </div>
+  </div>
+
+  <div class="form-group">
+    <label>Type rit</label>
+    <div class="type-toggle">
+      <button class="type-btn active-z" id="btn-zakelijk" onclick="setType('zakelijk')">🏢 Zakelijk</button>
+      <button class="type-btn" id="btn-prive" onclick="setType('prive')">🏠 Privé</button>
+    </div>
+  </div>
+
+  <div class="form-group">
+    <label>Vertrekpunt</label>
+    <div class="addr-field">
+      <input type="text" id="inp-van" placeholder="Typ adres of plaats" autocomplete="off" oninput="onAddrInput('van')">
+      <button class="gps-btn" id="gps-van" onclick="fillGPS('van')">📍 GPS</button>
+      <div class="suggesties" id="sug-van"></div>
+    </div>
+  </div>
+
+  <div class="form-group">
+    <label>Bestemming</label>
+    <div class="addr-field">
+      <input type="text" id="inp-naar" placeholder="Typ adres of plaats" autocomplete="off" oninput="onAddrInput('naar')">
+      <button class="gps-btn" id="gps-naar" onclick="fillGPS('naar')">📍 GPS</button>
+      <div class="suggesties" id="sug-naar"></div>
+    </div>
+  </div>
+
+  <div class="form-group">
+    <label>Doel / Omschrijving</label>
+    <input type="text" id="inp-doel" placeholder="bv. Materiaal ophalen klant X">
+  </div>
+
+  <div class="km-calc" id="gps-afstand-box" style="display:none">
+    <span>📍 Berekende route-afstand</span>
+    <strong id="gps-afstand-val">— km</strong>
+  </div>
+
+  <div class="row-2">
+    <div class="form-group">
+      <label>KM-stand begin <span style="font-weight:500;text-transform:none">(optioneel)</span></label>
+      <input type="number" id="inp-km-start" placeholder="0" inputmode="numeric" oninput="calcKm()">
+    </div>
+    <div class="form-group">
+      <label>KM-stand eind <span style="font-weight:500;text-transform:none">(optioneel)</span></label>
+      <input type="number" id="inp-km-eind" placeholder="0" inputmode="numeric" oninput="calcKm()">
+    </div>
+  </div>
+
+  <div class="km-calc">
+    <span>Totaal kilometers</span>
+    <strong id="km-result">— km</strong>
+  </div>
+
+  <button class="btn-primary" onclick="saveRit()">Rit opslaan</button>
+</div>
+
+<!-- RITTEN -->
+<div class="view" id="view-ritten">
+  <div class="filter-row">
+    <select id="filter-chauffeur" onchange="renderRitten()"><option value="">Alle chauffeurs</option></select>
+    <select id="filter-type" onchange="renderRitten()">
+      <option value="">Alle types</option>
+      <option value="zakelijk">Zakelijk</option>
+      <option value="prive">Privé</option>
+    </select>
+  </div>
+  <div class="section-header"><h2>Ritten</h2><small id="rit-count"></small></div>
+  <div id="rit-list"></div>
+</div>
+
+<!-- OVERZICHT -->
+<div class="view" id="view-overzicht">
+  <div class="year-filter form-group">
+    <label>Jaar</label>
+    <select id="filter-jaar" onchange="renderOverzicht()"></select>
+  </div>
+  <div class="stats-grid" id="stats-grid"></div>
+
+  <div class="odo-box">
+    <h3>🔧 Odometer-controle</h3>
+    <p>Voer af en toe de werkelijke km-stand van de bus in. De app vergelijkt dit met de beginstand plus alle geregistreerde ritten. Bij een afwijking kun je het verschil proportioneel over alle ritten verdelen.</p>
+    <input type="number" id="inp-odo" placeholder="Werkelijke km-stand" inputmode="numeric">
+    <button class="btn-primary" onclick="checkOdo()">Controleer</button>
+    <div class="odo-result" id="odo-result"></div>
+  </div>
+
+  <div class="alert info">💡 Exporteer als CSV en sla op in OneDrive voor Belastingdienst-administratie.</div>
+  <button class="btn-primary" onclick="exportCSV()">📥 Exporteer CSV</button>
+  <button class="btn-secondary" onclick="if(confirm('Alle ritdata verwijderen?'))clearAll()">⚠️ Alle data wissen</button>
+</div>
+
+<!-- MODAL CHAUFFEUR -->
+<div class="modal-overlay" id="modal-chauffeur" onclick="closeChauffeurModal(event)">
+  <div class="modal">
+    <h3>Chauffeur toevoegen</h3>
+    <input type="text" id="inp-nieuwe-chauffeur" placeholder="Naam chauffeur" onkeydown="if(event.key==='Enter')addChauffeur()">
+    <button class="btn-primary" onclick="addChauffeur()">Toevoegen</button>
+    <button class="btn-secondary" onclick="document.getElementById('modal-chauffeur').classList.remove('open')">Annuleren</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── INDEXEDDB ──
+let db;
+function openDB(){
+  return new Promise((res,rej)=>{
+    const req=indexedDB.open('rittendb',5);
+    req.onupgradeneeded=e=>{
+      const d=e.target.result;
+      if(!d.objectStoreNames.contains('ritten')) d.createObjectStore('ritten',{keyPath:'id',autoIncrement:true});
+      if(!d.objectStoreNames.contains('chauffeurs')) d.createObjectStore('chauffeurs',{keyPath:'naam'});
+    };
+    req.onsuccess=e=>{db=e.target.result;res(db)};
+    req.onerror=rej;
+  });
+}
+const dbAll=s=>new Promise((res,rej)=>{const t=db.transaction(s,'readonly');const r=t.objectStore(s).getAll();r.onsuccess=()=>res(r.result);r.onerror=rej});
+const dbAdd=(s,d)=>new Promise((res,rej)=>{const t=db.transaction(s,'readwrite');const r=t.objectStore(s).add(d);r.onsuccess=()=>res(r.result);r.onerror=rej});
+const dbPut=(s,d)=>new Promise((res,rej)=>{const t=db.transaction(s,'readwrite');const r=t.objectStore(s).put(d);r.onsuccess=()=>res(r.result);r.onerror=rej});
+const dbDel=(s,k)=>new Promise((res,rej)=>{const t=db.transaction(s,'readwrite');const r=t.objectStore(s).delete(k);r.onsuccess=res;r.onerror=rej});
+const dbClear=s=>new Promise((res,rej)=>{const t=db.transaction(s,'readwrite');const r=t.objectStore(s).clear();r.onsuccess=res;r.onerror=rej});
+
+// ── STATE ──
+let ritType='zakelijk';
+let allRitten=[], allChauffeurs=[];
+let ritDatum=new Date();
+let odoStart=null; // referentie-beginstand odometer
+
+// ── INIT ──
+async function init(){
+  await openDB();
+  const savedOdo=localStorage.getItem('odoStart');
+  if(savedOdo) odoStart=parseInt(savedOdo);
+  updateDateDisplay();
+  await loadChauffeurs();
+  await loadRitten();
+  renderOverzicht();
+  prefillKmStart();
+  resolvePendingAddresses();
+}
+
+function updateDateDisplay(){
+  ritDatum=new Date();
+  const opts={weekday:'long',day:'numeric',month:'long',year:'numeric'};
+  document.getElementById('datum-display').textContent=ritDatum.toLocaleDateString('nl-NL',opts);
+  document.getElementById('header-date').textContent=ritDatum.toLocaleDateString('nl-NL',{day:'numeric',month:'short'});
+}
+
+// Auto-vul begin km-stand met laatste eind-stand (alleen handmatige ritten)
+function prefillKmStart(){
+  if(!allRitten.length) return;
+  const sorted=[...allRitten].filter(r=>r.kmEind).sort((a,b)=>b.timestamp-a.timestamp);
+  const last=sorted[0];
+  if(last && last.kmEind){
+    const inp=document.getElementById('inp-km-start');
+    if(!inp.value) inp.placeholder=`${last.kmEind} (vorige stand)`;
+  }
+}
+
+// ── ADRES AUTOCOMPLETE ──
+let pendingCoords={van:null, naar:null};
+let gpsAfstand=null; // berekende route-afstand in km
+const addrTimers={van:null, naar:null};
+
+function onAddrInput(field){
+  const inp=document.getElementById('inp-'+field);
+  const q=inp.value.trim();
+  // Getypt adres = niet langer een GPS-coordinaat
+  if(!q.startsWith('📍')) pendingCoords[field]=null;
+  const box=document.getElementById('sug-'+field);
+  clearTimeout(addrTimers[field]);
+  if(q.length<3){ box.classList.remove('open'); box.innerHTML=''; return; }
+  if(!navigator.onLine){ return; } // geen suggesties zonder internet
+  addrTimers[field]=setTimeout(()=>zoekAdres(field,q), 400);
+}
+
+async function zoekAdres(field,q){
+  const box=document.getElementById('sug-'+field);
+  box.classList.add('open');
+  box.innerHTML='<div class="sug-loading">Zoeken…</div>';
+  try{
+    const r=await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=json&addressdetails=1&limit=5&countrycodes=nl&accept-language=nl`,
+      {headers:{'User-Agent':'RittenApp/5.0'}});
+    if(!r.ok){ box.classList.remove('open'); return; }
+    const data=await r.json();
+    if(!data.length){ box.innerHTML='<div class="sug-loading">Geen resultaten</div>'; return; }
+    box.innerHTML=data.map(d=>{
+      const a=d.address||{};
+      const hoofd=[a.road,a.house_number].filter(Boolean).join(' ')||a.city||a.town||a.village||d.name||'';
+      const sub=[a.postcode,a.city||a.town||a.village||a.municipality].filter(Boolean).join(' ');
+      const naam=hoofd||d.display_name.split(',')[0];
+      return`<div class="sug-item" onclick="kiesAdres('${field}',${d.lat},${d.lon},'${(naam+(sub?', '+sub:'')).replace(/'/g,"\\'")}')">${naam}<small>${sub||d.display_name.split(',').slice(1,3).join(', ')}</small></div>`;
+    }).join('');
+  }catch{
+    box.classList.remove('open');
+  }
+}
+
+async function kiesAdres(field,lat,lng,tekst){
+  document.getElementById('inp-'+field).value=tekst;
+  document.getElementById('sug-'+field).classList.remove('open');
+  pendingCoords[field]={lat:parseFloat(lat),lng:parseFloat(lng)};
+  // Beide punten? Bereken afstand
+  if(pendingCoords.van && pendingCoords.naar){
+    await berekenGpsAfstand();
+  }
+}
+
+// Sluit suggesties bij klik buiten
+document.addEventListener('click',e=>{
+  if(!e.target.closest('.addr-field')){
+    document.querySelectorAll('.suggesties').forEach(s=>s.classList.remove('open'));
+  }
+});
+
+// ── GPS (coordinaten nu, adres + afstand later) ──
+
+function fillGPS(field){
+  const btn=document.getElementById('gps-'+field);
+  const inp=document.getElementById('inp-'+field);
+  if(!navigator.geolocation){showToast('GPS niet beschikbaar',true);return}
+  btn.classList.add('loading');
+  btn.textContent='…';
+  navigator.geolocation.getCurrentPosition(async pos=>{
+    const {latitude:lat,longitude:lng}=pos.coords;
+    pendingCoords[field]={lat,lng};
+    btn.classList.remove('loading');
+    btn.textContent='📍 GPS';
+    inp.value=`📍 ${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+    showToast('Locatie vastgelegd');
+    if(navigator.onLine){
+      const addr=await geocode(lat,lng);
+      if(addr) inp.value=addr;
+    }
+    // Beide punten bekend? Bereken route-afstand
+    if(pendingCoords.van && pendingCoords.naar){
+      await berekenGpsAfstand();
+    }
+  }, err=>{
+    btn.classList.remove('loading');
+    btn.textContent='📍 GPS';
+    const m={1:'Locatie geweigerd',2:'Geen signaal',3:'Timeout'};
+    showToast(m[err.code]||'GPS fout',true);
+  }, {enableHighAccuracy:true,timeout:15000,maximumAge:5000});
+}
+
+// OSRM route-afstand tussen twee punten (km), of null
+async function routeAfstand(van,naar){
+  try{
+    const url=`https://router.project-osrm.org/route/v1/driving/${van.lng},${van.lat};${naar.lng},${naar.lat}?overview=false`;
+    const r=await fetch(url);
+    if(!r.ok) return null;
+    const d=await r.json();
+    if(d.code==='Ok' && d.routes && d.routes[0]){
+      return Math.round(d.routes[0].distance/100)/10; // meters → km, 1 decimaal
+    }
+    return null;
+  }catch{ return null; }
+}
+
+async function berekenGpsAfstand(){
+  const box=document.getElementById('gps-afstand-box');
+  const val=document.getElementById('gps-afstand-val');
+  box.style.display='flex';
+  if(!navigator.onLine){
+    val.textContent='⏳ bij internet';
+    gpsAfstand=null;
+    return;
+  }
+  val.textContent='…';
+  const km=await routeAfstand(pendingCoords.van, pendingCoords.naar);
+  if(km!=null){
+    gpsAfstand=km;
+    val.textContent=`${km.toLocaleString('nl-NL')} km`;
+    // Vul totaal automatisch als handmatige km leeg zijn
+    const s=parseInt(document.getElementById('inp-km-start').value)||0;
+    const e=parseInt(document.getElementById('inp-km-eind').value)||0;
+    if(!(e>s)) document.getElementById('km-result').textContent=`${km.toLocaleString('nl-NL')} km`;
+    showToast(`Route-afstand: ${km} km`);
+  } else {
+    val.textContent='niet gelukt';
+    gpsAfstand=null;
+  }
+}
+
+// Geeft adres-string terug, of null bij mislukking
+async function geocode(lat,lng){
+  try{
+    const r=await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json&accept-language=nl`,
+      {headers:{'User-Agent':'RittenApp/5.0'}});
+    if(!r.ok) return null;
+    const d=await r.json();
+    const a=d.address||{};
+    const str=[a.road,a.house_number,a.city||a.town||a.village||a.municipality].filter(Boolean).join(' ');
+    return str||null;
+  }catch{
+    return null;
+  }
+}
+
+// ── TYPE ──
+function setType(t){
+  ritType=t==='prive'?'prive':'zakelijk';
+  document.getElementById('btn-zakelijk').className='type-btn'+(ritType==='zakelijk'?' active-z':'');
+  document.getElementById('btn-prive').className='type-btn'+(ritType==='prive'?' active-p':'');
+}
+
+// ── KM CALC ── (handmatig heeft voorrang, anders GPS-afstand)
+function calcKm(){
+  const s=parseInt(document.getElementById('inp-km-start').value)||0;
+  const e=parseInt(document.getElementById('inp-km-eind').value)||0;
+  const d=e>s?e-s:0;
+  if(d>0){
+    document.getElementById('km-result').textContent=`${d.toLocaleString('nl-NL')} km`;
+  } else if(gpsAfstand!=null){
+    document.getElementById('km-result').textContent=`${gpsAfstand.toLocaleString('nl-NL')} km`;
+  } else {
+    document.getElementById('km-result').textContent='— km';
+  }
+}
+
+// ── SAVE ──
+async function saveRit(){
+  const chauffeur=document.getElementById('sel-chauffeur').value;
+  const van=document.getElementById('inp-van').value.trim();
+  const naar=document.getElementById('inp-naar').value.trim();
+  const doel=document.getElementById('inp-doel').value.trim();
+  const kmStart=parseInt(document.getElementById('inp-km-start').value);
+  const kmEind=parseInt(document.getElementById('inp-km-eind').value);
+  const handmatig=(kmStart && kmEind && kmEind>kmStart);
+
+  if(!chauffeur){showToast('Selecteer een chauffeur',true);return}
+  if(!van||!naar){showToast('Vul vertrek en bestemming in',true);return}
+
+  // Bepaal km: handmatig heeft voorrang, anders GPS-route-afstand, anders later berekenen
+  let kmTotaal, kmBron;
+  if(handmatig){
+    kmTotaal=kmEind-kmStart; kmBron='handmatig';
+  } else if(gpsAfstand!=null){
+    kmTotaal=gpsAfstand; kmBron='gps';
+  } else if(pendingCoords.van && pendingCoords.naar){
+    kmTotaal=0; kmBron='gps-pending'; // wordt berekend zodra internet
+  } else {
+    showToast('Vul km-standen in of gebruik 2x GPS',true);return;
+  }
+
+  const now=new Date();
+  const vanResolved=!van.startsWith('📍 ');
+  const naarResolved=!naar.startsWith('📍 ');
+  const rit={
+    chauffeur,
+    datum:now.toISOString().split('T')[0],
+    type:ritType, van, naar, doel,
+    kmStart:handmatig?kmStart:null,
+    kmEind:handmatig?kmEind:null,
+    kmTotaal, kmBron,
+    correctie:0,
+    vanCoords:pendingCoords.van, naarCoords:pendingCoords.naar,
+    vanResolved, naarResolved,
+    timestamp:now.getTime()
+  };
+
+  await dbAdd('ritten',rit);
+  allRitten=await dbAll('ritten');
+  pendingCoords={van:null, naar:null};
+  gpsAfstand=null;
+
+  // reset
+  document.getElementById('inp-van').value='';
+  document.getElementById('inp-naar').value='';
+  document.getElementById('inp-doel').value='';
+  document.getElementById('inp-km-start').value='';
+  document.getElementById('inp-km-eind').value='';
+  document.getElementById('gps-afstand-box').style.display='none';
+  document.getElementById('gps-afstand-val').textContent='— km';
+  document.getElementById('km-result').textContent='— km';
+  updateDateDisplay();
+  prefillKmStart();
+  renderRitten(); renderOverzicht();
+  resolvePendingAddresses(); // ook GPS-pending ritten oppakken
+  showToast(kmBron==='gps-pending'?'Opgeslagen — afstand volgt bij internet':`Opgeslagen — ${kmTotaal} km`);
+}
+
+// ── CHAUFFEURS ──
+async function loadChauffeurs(){allChauffeurs=await dbAll('chauffeurs');renderChauffeurSelects()}
+function renderChauffeurSelects(){
+  ['sel-chauffeur','filter-chauffeur'].forEach(id=>{
+    const sel=document.getElementById(id);
+    const val=sel.value;
+    sel.innerHTML=id==='filter-chauffeur'?'<option value="">Alle chauffeurs</option>':(allChauffeurs.length?'':'<option value="">— voeg chauffeur toe —</option>');
+    allChauffeurs.forEach(c=>{const o=document.createElement('option');o.value=c.naam;o.textContent=c.naam;sel.appendChild(o)});
+    if(val) sel.value=val;
+  });
+}
+function openChauffeurModal(){document.getElementById('modal-chauffeur').classList.add('open');setTimeout(()=>document.getElementById('inp-nieuwe-chauffeur').focus(),200)}
+function closeChauffeurModal(e){if(e.target===document.getElementById('modal-chauffeur'))document.getElementById('modal-chauffeur').classList.remove('open')}
+async function addChauffeur(){
+  const naam=document.getElementById('inp-nieuwe-chauffeur').value.trim();
+  if(!naam) return;
+  try{
+    await dbAdd('chauffeurs',{naam});
+    allChauffeurs.push({naam});
+    renderChauffeurSelects();
+    document.getElementById('sel-chauffeur').value=naam;
+    document.getElementById('inp-nieuwe-chauffeur').value='';
+    document.getElementById('modal-chauffeur').classList.remove('open');
+    showToast(`${naam} toegevoegd`);
+  }catch{showToast('Bestaat al',true)}
+}
+
+// ── RITTEN ──
+async function loadRitten(){
+  allRitten=await dbAll('ritten');
+  allRitten.sort((a,b)=>b.datum.localeCompare(a.datum)||b.timestamp-a.timestamp);
+  renderRitten();
+}
+function renderRitten(){
+  const fc=document.getElementById('filter-chauffeur').value;
+  const ft=document.getElementById('filter-type').value;
+  let r=[...allRitten];
+  if(fc) r=r.filter(x=>x.chauffeur===fc);
+  if(ft) r=r.filter(x=>x.type===ft);
+  r.sort((a,b)=>b.datum.localeCompare(a.datum)||b.timestamp-a.timestamp);
+  document.getElementById('rit-count').textContent=`${r.length} ritten`;
+  const list=document.getElementById('rit-list');
+  if(!r.length){list.innerHTML='<div class="empty"><div class="icon">🚐</div><p>Geen ritten gevonden</p></div>';return}
+  list.innerHTML=r.map(x=>{
+    const label=x.type==='zakelijk'?'Zakelijk':'Privé';
+    const pending=(!x.vanResolved&&x.vanCoords)||(!x.naarResolved&&x.naarCoords);
+    const kmPending=x.kmBron==='gps-pending';
+    const bronLabel=x.kmBron==='handmatig'?'km-stand':x.kmBron==='gps'?'GPS-route':kmPending?'⏳ volgt':'';
+    const kmTekst=kmPending?'⏳':`${x.kmTotaal} km`;
+    const correctieTekst=(x.correctie&&x.correctie!==0)?`<span style="color:var(--amber)">+${x.correctie} km correctie</span>`:'';
+    const standRegel=(x.kmStart&&x.kmEind)?`<div class="rit-meta" style="margin-top:4px"><span>Stand: ${x.kmStart.toLocaleString('nl-NL')} → ${x.kmEind.toLocaleString('nl-NL')}</span></div>`:'';
+    return`<div class="rit-card ${x.type}">
+      <div class="rit-top">
+        <div class="rit-route">${x.van}<br><span class="arrow">↓</span><br>${x.naar}${pending?'<br><span style="font-size:10px;color:var(--amber)">⏳ adres volgt bij internet</span>':''}</div>
+        <div class="rit-km">${kmTekst}</div>
+      </div>
+      <div class="rit-meta">
+        <span class="badge ${x.type}">${label}</span>
+        <span>${formatDate(x.datum)}</span>
+        <span>${x.chauffeur}</span>
+        ${bronLabel?`<span>· ${bronLabel}</span>`:''}
+        ${x.doel?`<span>· ${x.doel}</span>`:''}
+      </div>
+      ${correctieTekst?`<div class="rit-meta" style="margin-top:4px"><span>${correctieTekst}</span></div>`:''}
+      ${standRegel}
+      <button class="delete-btn" onclick="deleteRit(event,${x.id})">🗑</button>
+    </div>`;
+  }).join('');
+}
+async function deleteRit(e,id){
+  e.stopPropagation();
+  if(!confirm('Rit verwijderen?')) return;
+  await dbDel('ritten',id);
+  allRitten=await dbAll('ritten');
+  renderRitten(); renderOverzicht(); prefillKmStart();
+  showToast('Verwijderd');
+}
+
+// ── OVERZICHT ──
+function renderOverzicht(){
+  const jaren=[...new Set(allRitten.map(r=>r.datum.substring(0,4)))].sort().reverse();
+  if(!jaren.length) jaren.push(new Date().getFullYear().toString());
+  const jaarSel=document.getElementById('filter-jaar');
+  const cur=jaarSel.value||jaren[0];
+  jaarSel.innerHTML=jaren.map(j=>`<option value="${j}"${j===cur?' selected':''}>${j}</option>`).join('');
+  const ritten=allRitten.filter(r=>r.datum.startsWith(cur));
+  const zak=ritten.filter(r=>r.type==='zakelijk');
+  const pri=ritten.filter(r=>r.type==='prive');
+  const totZ=zak.reduce((s,r)=>s+r.kmTotaal,0);
+  const totP=pri.reduce((s,r)=>s+r.kmTotaal,0);
+  const tot=totZ+totP;
+  document.getElementById('stats-grid').innerHTML=`
+    <div class="stat-card full"><div class="stat-label">Totaal km ${cur}</div><div class="stat-value accent">${tot.toLocaleString('nl-NL')}</div><div class="stat-sub">${ritten.length} ritten</div></div>
+    <div class="stat-card"><div class="stat-label">🏢 Zakelijk</div><div class="stat-value green">${totZ.toLocaleString('nl-NL')}</div><div class="stat-sub">${zak.length} ritten</div></div>
+    <div class="stat-card"><div class="stat-label">🏠 Privé</div><div class="stat-value red">${totP.toLocaleString('nl-NL')}</div><div class="stat-sub">${pri.length} ritten</div></div>
+    ${tot>0?`<div class="stat-card full"><div class="stat-label">Zakelijk aandeel</div><div class="stat-value accent">${Math.round(totZ/tot*100)}%</div><div class="stat-sub">van totale kilometers</div></div>`:''}`;
+}
+
+// ── ODOMETER CHECK + COMPENSATIE ──
+let odoVerschil=0; // onthoud verschil voor compensatie-knop
+
+function checkOdo(){
+  const odo=parseInt(document.getElementById('inp-odo').value);
+  const box=document.getElementById('odo-result');
+  if(!odo){showToast('Vul km-stand in',true);return}
+  const jaar=document.getElementById('filter-jaar').value||new Date().getFullYear().toString();
+  const ritten=allRitten.filter(r=>r.datum.startsWith(jaar));
+  if(!ritten.length){showToast('Nog geen ritten',true);return}
+
+  // Som van geregistreerde km (incl. eerdere correcties)
+  const somKm=ritten.reduce((s,r)=>s+(r.kmTotaal||0),0);
+
+  // Bepaal referentie: laatste opgeslagen odometerstand, of laagste km-begin-stand
+  const handmatig=ritten.filter(r=>r.kmStart).sort((a,b)=>a.timestamp-b.timestamp);
+  const startStand=odoStart!=null?odoStart:(handmatig.length?handmatig[0].kmStart:null);
+
+  if(startStand==null){
+    box.className='odo-result show diff';
+    box.innerHTML=`Geen referentie-beginstand bekend.<br>Voer eerst een rit met km-stand in, of stel een beginstand in via de knop hieronder.<br><button class="btn-secondary" style="margin-top:10px" onclick="setOdoStart(${odo})">Zet ${odo.toLocaleString('nl-NL')} als beginstand</button>`;
+    return;
+  }
+
+  const verwachteStand=startStand+somKm;
+  const verschil=odo-verwachteStand; // positief = er is meer gereden dan geregistreerd
+  odoVerschil=verschil;
+  const abs=Math.abs(verschil);
+
+  box.className='odo-result show '+(abs<=5?'match':'diff');
+  if(abs<=5){
+    box.innerHTML=`✓ <strong>Klopt goed.</strong><br>Beginstand: ${startStand.toLocaleString('nl-NL')} km<br>Geregistreerd: ${somKm.toLocaleString('nl-NL')} km<br>Verwacht: ${verwachteStand.toLocaleString('nl-NL')} km · werkelijk: ${odo.toLocaleString('nl-NL')} km<br>Verschil: ${verschil} km`;
+  } else if(verschil>0){
+    box.innerHTML=`⚠️ <strong>${abs.toLocaleString('nl-NL')} km méér gereden dan geregistreerd.</strong><br>Beginstand: ${startStand.toLocaleString('nl-NL')} km<br>Geregistreerd: ${somKm.toLocaleString('nl-NL')} km<br>Verwacht: ${verwachteStand.toLocaleString('nl-NL')} km · werkelijk: ${odo.toLocaleString('nl-NL')} km
+      <br><button class="btn-primary" style="margin-top:12px" onclick="compenseerVerschil(${verschil},'${jaar}',${odo})">${abs} km verdelen over alle ritten</button>`;
+  } else {
+    box.innerHTML=`⚠️ <strong>Registratie ligt ${abs.toLocaleString('nl-NL')} km hóger dan de odometer.</strong><br>Beginstand: ${startStand.toLocaleString('nl-NL')} km<br>Geregistreerd: ${somKm.toLocaleString('nl-NL')} km<br>Verwacht: ${verwachteStand.toLocaleString('nl-NL')} km · werkelijk: ${odo.toLocaleString('nl-NL')} km<br>Controleer of er ritten dubbel staan.`;
+  }
+}
+
+function setOdoStart(stand){
+  odoStart=stand;
+  localStorage.setItem('odoStart',stand);
+  showToast('Beginstand opgeslagen');
+  checkOdo();
+}
+
+async function compenseerVerschil(verschil,jaar,nieuweOdo){
+  const ritten=allRitten.filter(r=>r.datum.startsWith(jaar));
+  const somKm=ritten.reduce((s,r)=>s+(r.kmTotaal||0),0);
+  if(somKm<=0){showToast('Geen km om over te verdelen',true);return}
+  if(!confirm(`${verschil} km proportioneel verdelen over ${ritten.length} ritten van ${jaar}?`)) return;
+
+  // Proportioneel verdelen, met afronding op hele km en rest naar de grootste rit
+  let restToekennen=verschil;
+  const verdeling=ritten.map(r=>{
+    const deel=Math.round(verschil*(r.kmTotaal/somKm));
+    return {rit:r, deel};
+  });
+  // Corrigeer afrondingsverschil
+  const somDeel=verdeling.reduce((s,v)=>s+v.deel,0);
+  let afrondRest=verschil-somDeel;
+  if(afrondRest!==0){
+    verdeling.sort((a,b)=>b.rit.kmTotaal-a.rit.kmTotaal);
+    verdeling[0].deel+=afrondRest;
+  }
+
+  for(const v of verdeling){
+    v.rit.kmTotaal=(v.rit.kmTotaal||0)+v.deel;
+    v.rit.correctie=(v.rit.correctie||0)+v.deel;
+    await dbPut('ritten',v.rit);
+  }
+  odoStart=odoStart!=null?odoStart:null;
+  allRitten=await dbAll('ritten');
+  renderRitten(); renderOverzicht();
+  document.getElementById('odo-result').classList.remove('show');
+  document.getElementById('inp-odo').value='';
+  showToast(`${verschil} km verdeeld over ${ritten.length} ritten`);
+}
+
+// ── EXPORT ──
+function exportCSV(){
+  const jaar=document.getElementById('filter-jaar').value||new Date().getFullYear().toString();
+  const ritten=allRitten.filter(r=>r.datum.startsWith(jaar));
+  if(!ritten.length){showToast('Geen ritten',true);return}
+  ritten.sort((a,b)=>a.datum.localeCompare(b.datum)||a.timestamp-b.timestamp);
+  const headers=['Datum','Chauffeur','Type','Vertrekpunt','Bestemming','Doel','KM Begin','KM Eind','KM Totaal','Bron','Correctie'];
+  const bronTekst={handmatig:'km-stand','gps':'GPS-route','gps-pending':'GPS (nog te berekenen)'};
+  const rows=ritten.map(r=>[r.datum,r.chauffeur,r.type==='zakelijk'?'Zakelijk':'Privé',r.van,r.naar,r.doel||'',r.kmStart||'',r.kmEind||'',r.kmTotaal,bronTekst[r.kmBron]||'',r.correctie||0]);
+  const csv=[headers,...rows].map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(';')).join('\r\n');
+  const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download=`rittenregistratie_${jaar}.csv`;a.click();
+  URL.revokeObjectURL(url);
+  showToast('CSV geëxporteerd');
+}
+
+async function clearAll(){
+  await dbClear('ritten');
+  allRitten=[];
+  renderRitten(); renderOverzicht();
+  showToast('Data gewist');
+}
+
+// ── TABS ──
+function switchTab(tab){
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',['invoer','ritten','overzicht'][i]===tab));
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById(`view-${tab}`).classList.add('active');
+  if(tab==='invoer') updateDateDisplay();
+  if(tab==='ritten') renderRitten();
+  if(tab==='overzicht') renderOverzicht();
+}
+
+// ── HELPERS ──
+function formatDate(d){const[y,m,day]=d.split('-');return`${day}-${m}-${y}`}
+function showToast(msg,err=false){const t=document.getElementById('toast');t.textContent=msg;t.className='toast'+(err?' error':'')+' show';setTimeout(()=>t.classList.remove('show'),2800)}
+
+// ── ADRESSEN BIJWERKEN (zodra internet) ──
+let resolving=false;
+async function resolvePendingAddresses(){
+  if(resolving || !navigator.onLine) return;
+  resolving=true;
+  let updated=false;
+  for(const rit of allRitten){
+    let changed=false;
+    if(!rit.vanResolved && rit.vanCoords){
+      const addr=await geocode(rit.vanCoords.lat,rit.vanCoords.lng);
+      if(addr){ rit.van=addr; rit.vanResolved=true; changed=true; }
+      await new Promise(r=>setTimeout(r,1100)); // Nominatim rate limit
+    }
+    if(!rit.naarResolved && rit.naarCoords){
+      const addr=await geocode(rit.naarCoords.lat,rit.naarCoords.lng);
+      if(addr){ rit.naar=addr; rit.naarResolved=true; changed=true; }
+      await new Promise(r=>setTimeout(r,1100));
+    }
+    // GPS-route-afstand nog niet berekend?
+    if(rit.kmBron==='gps-pending' && rit.vanCoords && rit.naarCoords){
+      const km=await routeAfstand(rit.vanCoords,rit.naarCoords);
+      if(km!=null){ rit.kmTotaal=km; rit.kmBron='gps'; changed=true; }
+      await new Promise(r=>setTimeout(r,1100));
+    }
+    if(changed){ await dbPut('ritten',rit); updated=true; }
+  }
+  resolving=false;
+  if(updated){
+    allRitten=await dbAll('ritten');
+    renderRitten(); renderOverzicht();
+    showToast('Gegevens bijgewerkt');
+  }
+}
+
+window.addEventListener('online', resolvePendingAddresses);
+
+// ── PWA ──
+if('serviceWorker' in navigator) window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+
+init();
+</script>
+</body>
+</html>
